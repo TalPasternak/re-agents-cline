@@ -1,0 +1,46 @@
+# Specified-System TEMPLATE
+#
+# A specified-system file declares which Components together constitute
+# "the system" for one specification effort. The same work-item model
+# can produce multiple SSS documents under different specified-systems.
+#
+# Copy this file to systems/<your-system-id>.yaml and fill in.
+# The id and file name should match.
+
+# Required: stable slug identifier. References from Process.specified_system_id
+# and use-case frontmatter use this value.
+id: TEMPLATE
+
+# Required: human-readable name (appears in the generated SSS).
+name: TEMPLATE — Replace with your system name
+
+# Required: one or two sentence description. What is this specified-system
+# the specification of?
+description: >
+  A short description of what this specified-system covers. For example,
+  "The customer-facing ordering system, exclusive of payment processing
+  and back-office inventory management." Make explicit what is and isn't
+  included.
+
+# Required: list of component IDs that are inside this specified-system.
+# Any Component not listed here is external relative to this specified-system.
+# Note: Human components are always external regardless of inclusion in this
+# list — they're modelled as components but never inside any software system.
+included_components:
+  - c-example-component-1
+  - c-example-component-2
+  # ...
+
+# Optional: free-form notes about the boundary choice. Why these components
+# and not others? Any components deliberately excluded that someone might
+# expect to be included?
+notes: |
+  Explain the rationale for this particular boundary choice. This is
+  helpful when there are multiple specified-systems in the project and
+  someone needs to understand why each one was drawn.
+
+# Optional metadata
+metadata:
+  created: 2026-01-01
+  last_modified: 2026-01-01
+  author: Your Name Here

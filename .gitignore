@@ -1,0 +1,37 @@
+# Generated SSS outputs (the deliverable for any given run)
+output/*
+!output/.gitkeep
+!output/README.md
+
+# Generated working model files (the model itself is intentionally
+# excluded; project ships the empty structure and the analyst populates
+# it through Cline sessions)
+model/components/*.yaml
+model/capabilities/*.yaml
+model/interfaces/*.yaml
+model/processes/*.yaml
+model/stakeholder-requirements/*.yaml
+model/system-requirements/*.yaml
+model/relationships/*.yaml
+model/use-cases/*.md
+model/domain/*.md
+model/domain/*.yaml
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# IDE
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,179 @@
+# RE-Agents Cline Project — Always-On Context
+
+This project uses AI agents to facilitate **software requirements
+engineering** for software (and software-intensive) systems. An analyst
+converses with agent **personas** to build a typed model of components,
+capabilities, interfaces, processes, and requirements, plus narrative
+artifacts (use cases, conceptual domain model). A deterministic tool
+generates a **System/Subsystem Specification (SSS)** as the deliverable.
+
+The single most important reference is `docs/design-principles.md`.
+Read it once when joining the project; refer back as needed.
+
+## The six personas
+
+Each persona corresponds to one activity. Use **one persona per Cline
+session** — context isolation depends on this. Open a session, instruct
+me to adopt a persona by reading its file, do the work, close the
+session.
+
+| Persona file | Activity |
+|---|---|
+| `personas/context-identifier.md` | Identify components and the interfaces between them. No boundary commitment. |
+| `personas/first-level-analyst.md` | Attach top-level capabilities to components. |
+| `personas/use-case-specifier.md` | Produce use-case narratives, scoped to a specified-system. |
+| `personas/process-analyst.md` | Turn a use case into a process (with Mermaid) + system requirements. |
+| `personas/conceptual-modeler.md` | Maintain the domain model and glossary. |
+| `personas/model-importer.md` | Extract candidate work-items from analyst-supplied documents. |
+
+Plus one mechanical tool (not a persona):
+
+- `tools/generate_sss.py` — render the SSS for a chosen specified-system.
+
+## The two models, plus specified-systems
+
+The project contains:
+
+1. **Work-item model** (`model/`) — typed, validated, boundary-neutral.
+2. **Domain model** (`model/domain/`) — UML class diagrams + glossary.
+3. **Specified-system files** (`systems/`) — name a subset of components
+   that constitute "the system" for one specification effort. The
+   *boundary* is implicit (it's the line between included and excluded);
+   the *file* is a specified-system declaration.
+
+The same work-item model can yield different SSS documents under
+different specified-systems.
+
+## Work-item model — essentials
+
+**Six entity types:**
+
+- **Component** — has `component_type` (one of `System`, `Sub-system`,
+  `Human`, `Functional`, `CSCI`, `HWCI`) and optional `software_kind`
+  (one of `Gateway`, `Data Store`, `Service`, `UI`; only on
+  `System` / `Sub-system` / `Functional` / `CSCI`). Forms a
+  `SUB_COMPONENT_OF` hierarchy. `Human` is always external.
+- **Capability** — what a component is capable of doing. Forms a
+  `SUB_CAPABILITY_OF` hierarchy.
+- **Interface** — connects 2+ components via `connected_component_ids`.
+- **Process** — interaction sequence with `mermaid_code`,
+  `diagram_type` (`SEQUENCE` / `STATE` / `ACTIVITY`), and
+  `specified_system_id`.
+- **StakeholderRequirement** — analyst-supplied; in stakeholder language.
+- **SystemRequirement** — IEEE 29148 ("The system shall …"), derived
+  during process analysis.
+
+**Nine relationship types**, each with strict source/target pairs:
+
+| Type | Source → Target |
+|---|---|
+| `SUB_COMPONENT_OF` | Component → Component |
+| `SUB_CAPABILITY_OF` | Capability → Capability |
+| `REFINES` | within a single requirement kind |
+| `IMPLEMENTED_BY` | Capability → Component (only root capabilities) |
+| `REALIZED_BY` | SystemRequirement → Capability (only leaf capabilities) |
+| `ACTIVATES` | Process → Capability |
+| `CONNECTS_TO` | Interface → Component |
+| `REFERS_TO` | SystemRequirement → StakeholderRequirement |
+
+**Seven semantic rules** (validator-enforced):
+
+1. No component-hierarchy cycles.
+2. No capability-hierarchy cycles.
+3. Every capability belongs (via its root) to a component.
+4. Every system requirement belongs (via leaf → root capability → component).
+5. A system requirement attached to a sub-component must `REFINES` one
+   attached to its parent.
+6. Only leaf capabilities are `REALIZED_BY` requirements.
+7. Only root capabilities are `IMPLEMENTED_BY` components.
+
+Plus: every process activates ≥ 1 capability; every component named in
+any `mermaid_code` exists in the model; `software_kind` only on the
+allowed primary types.
+
+Run the validator (`tools/validate.py`) any time the model changes.
+
+## Working principles
+
+- **Don't invent.** When information is missing, ask in Plan mode or
+  offer concrete options. Plausible-sounding fabrication is the most
+  common failure mode and the one we defend against most strictly.
+- **Validate after every save.** Run `tools/validate.py`. Fix
+  violations before continuing.
+- **Provenance on every write.** Each entity and relationship YAML
+  carries:
+  ```yaml
+  provenance:
+    activity: context | first-level | use-case | process | conceptual | import
+    mode: plan | act
+    rationale: <one line>
+    created: <YYYY-MM-DD>
+    last_modified: <YYYY-MM-DD>
+  ```
+- **Mermaid lives on the model.** `Process.mermaid_code` is authored
+  in the model and embedded verbatim by the generator. Authored for
+  a specific specified-system; if that changes, re-author.
+- **Cross-activity side effects are surfaced.** A persona that
+  introduces an entity outside its primary scope (e.g. process-analyst
+  creating a new Component or Interface) records the producing
+  activity in provenance. The context-identifier surfaces these for
+  review on its next run.
+
+## Plan / Act mapping
+
+The four interaction modes from the design map to Cline's two modes:
+
+- **Plan mode**: clarification questions, offering options. No writes.
+- **Act mode**: writing YAML, editing files. Each write is approved.
+
+Default to Plan mode at the start of any session. Move to Act mode only
+when the analyst has confirmed the planned changes.
+
+## Session start ritual
+
+When the analyst opens a session and names a persona, do this in order:
+
+1. Read this file (auto-loaded).
+2. Read the persona file at `personas/<name>.md`.
+3. Read the current state of the relevant `model/` folders.
+4. If the persona requires a specified-system, read the relevant
+   `systems/<name>.yaml`.
+5. Summarise to the analyst: what state the model is in, what the
+   persona's scope is, what you're about to do. Wait for confirmation
+   before any writes.
+
+## File layout
+
+```
+.clinerules                          this file
+README.md
+docs/
+  design-principles.md               authoritative design reference
+personas/                            one persona file per activity
+systems/                             specified-system YAML files
+  TEMPLATE.yaml
+model/
+  components/                        one YAML per Component
+  capabilities/                      one YAML per Capability
+  interfaces/                        one YAML per Interface
+  processes/                         one YAML per Process
+  stakeholder-requirements/          one YAML per StakeholderRequirement
+  system-requirements/               one YAML per SystemRequirement
+  relationships/                     one YAML per Relationship
+  use-cases/                         Markdown narratives, not metamodel
+  domain/                            UML class diagrams + glossary
+templates/
+  sss-template.md
+tools/
+  validate.py                        callable validator (Python 3.8+)
+  generate_sss.py                    deterministic SSS generator
+output/                              gitignored — generated docs
+examples/                            test inputs
+```
+
+## When in doubt
+
+Refer to `docs/design-principles.md`. It is the source of truth for
+design decisions. If the design-principles document and a persona file
+disagree, the design-principles document wins, and the persona file
+needs updating.
