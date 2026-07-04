@@ -1,0 +1,30 @@
+# Import capabilities from a CSV, where each row is one capability.
+# A non-empty "parent" column becomes a SUB_CAPABILITY_OF relationship.
+
+csv_file: examples/capabilities.csv
+target_entity_type: Capability
+target_folder: model/capabilities
+
+id:
+  from_template: "cap-{slug}"
+  slug_source: name
+
+field_mapping:
+  title: name
+  description: description
+
+fixed_values:
+  entity_type: Capability
+  provenance:
+    activity: import
+    mode: act
+    rationale: "Bulk-imported from capabilities.csv"
+    created: TODAY
+    last_modified: TODAY
+
+relationships:
+  - relationship_type: SUB_CAPABILITY_OF
+    source: this
+    target_from_column: parent
+    target_prefix: "cap-"
+    skip_if_blank: true

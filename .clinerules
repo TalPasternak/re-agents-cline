@@ -29,6 +29,8 @@ session.
 Plus one mechanical tool (not a persona):
 
 - `tools/generate_sss.py` — render the SSS for a chosen specified-system.
+- `tools/import_csv.py` — bulk-import structured CSV sources into the
+  model. Called by `model-importer` after the mapping is agreed.
 
 ## The two models, plus specified-systems
 

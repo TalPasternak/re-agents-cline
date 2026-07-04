@@ -474,6 +474,25 @@ def rule_process_activates(model: dict, report: ValidationReport) -> None:
 # Driver
 # ---------------------------------------------------------------------------
 
+def run_all_rules(model: dict) -> ValidationReport:
+    """Run every semantic + schema check on the given loaded model.
+    Reusable by other tools (e.g. import_csv.py) that need to validate
+    a candidate model before committing it to disk.
+    """
+    report = ValidationReport()
+    rule_schema(model, report)
+    rule_1_component_cycles(model, report)
+    rule_2_capability_cycles(model, report)
+    rule_3_capability_belongs_to_component(model, report)
+    rule_4_sysreq_belongs_to_component(model, report)
+    rule_5_subcomponent_req_refines_parent(model, report)
+    rule_6_only_leaf_realized_by(model, report)
+    rule_7_only_root_implemented_by(model, report)
+    rule_8_mermaid_participants_exist(model, report)
+    rule_process_activates(model, report)
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     parser.add_argument(
@@ -489,18 +508,7 @@ def main():
         sys.exit(2)
 
     model = load_model(args.model_root)
-    report = ValidationReport()
-
-    rule_schema(model, report)
-    rule_1_component_cycles(model, report)
-    rule_2_capability_cycles(model, report)
-    rule_3_capability_belongs_to_component(model, report)
-    rule_4_sysreq_belongs_to_component(model, report)
-    rule_5_subcomponent_req_refines_parent(model, report)
-    rule_6_only_leaf_realized_by(model, report)
-    rule_7_only_root_implemented_by(model, report)
-    rule_8_mermaid_participants_exist(model, report)
-    rule_process_activates(model, report)
+    report = run_all_rules(model)
 
     # Summary
     counts = {k: len(v) for k, v in model.items()}

@@ -1,0 +1,6 @@
+name,description,parent
+Manage Orders,Overall order management capability,
+Create Order,Create a new order,Manage Orders
+Modify Order,Modify a submitted order before fulfilment,Manage Orders
+Cancel Order,Cancel a submitted order,Manage Orders
+Track Shipment,Track a shipment's location,

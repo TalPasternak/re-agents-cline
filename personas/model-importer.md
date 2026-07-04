@@ -117,6 +117,82 @@ Candidate stakeholder requirements:
 - Validator passes for the entries written (you don't break the
   model with the import).
 
+## CSV bulk import (token-efficient path)
+
+For structured tabular sources — CSVs where each row becomes one
+model entity — use the **two-stage bulk import** to avoid burning
+tokens on entities the tool can create deterministically.
+
+### Workflow
+
+1. **Read the CSV headers and a few sample rows.** Do not read the
+   entire CSV into context — headers plus 3–5 rows is enough.
+2. **Propose a mapping** (`examples/<name>.import-mapping.yaml`) that
+   declares:
+   - `csv_file` — path to the CSV
+   - `target_entity_type` — one of the six work-item entity types
+   - `target_folder` — usually `model/<folder>/`
+   - `id` block — how to build each entity's ID from a column
+   - `field_mapping` — CSV column → entity field
+   - `fixed_values` — provenance, entity_type, defaults
+   - `relationships` (optional) — foreign-key columns that produce
+     `SUB_COMPONENT_OF`, `REALIZED_BY`, `IMPLEMENTED_BY`, etc.
+
+   See `examples/capabilities.import-mapping.yaml` for the full format.
+
+3. **Show 3 sample entities as YAML in the chat** — render what the
+   first three rows would produce, using the proposed mapping. Ask the
+   analyst to confirm the mapping is correct.
+4. **Write the mapping file** (Act mode, one write).
+5. **Invoke the importer**: run
+   `python tools/import_csv.py --mapping examples/<name>.import-mapping.yaml`.
+   The importer is **transactional** — it builds all entities and
+   relationships in memory, merges with the existing model, runs the
+   full validator, and only writes if validation passes. If it fails,
+   no files are written and the analyst gets specific rule violations.
+6. **Report the result** — number of entities created, validator
+   outcome. Suggest a `--dry-run` retry if there were issues.
+
+### Rules that apply to bulk import
+
+- The one-candidate-at-a-time rule (rule 1 of the interactive import)
+  is **relaxed**: the mapping and 3 sample rows serve as the
+  approval unit, not each row.
+- All other rules still apply. In particular:
+  - **Component types from the closed list.** If the CSV has a
+    `component_type` column with values outside the closed list, the
+    validator will catch it (the whole import will fail). Better:
+    normalise in the mapping's `fixed_values` or add a translation
+    step in the CSV before importing.
+  - **No boundary inference.** Don't map CSV columns like `internal`
+    or `external` to any component field. That belongs in a
+    specified-system file.
+  - **Provenance is `activity: import`** on every created entity and
+    relationship.
+- Foreign-key columns that reference **entities being created in the
+  same run** work automatically — the merged-model validation sees
+  both. Human-readable values in those columns are slugified (so
+  `parent = "Manage Orders"` resolves to `cap-manage-orders`). Use
+  `slugify_target: false` in the mapping if the CSV holds exact IDs.
+- ID collisions with existing entries **halt the import** — the tool
+  will refuse to overwrite. If updates are needed, discuss with the
+  analyst.
+
+### When to use interactive vs. bulk
+
+- **Interactive** (one candidate at a time) — for prose sources: ConOps,
+  interview transcripts, regulatory documents. The judgment cost is
+  high per candidate; token cost per candidate is the right trade.
+- **Bulk CSV** — for structured sources: spreadsheets exported from
+  legacy tools, tables in prior SRSs converted to CSV, extracts from
+  requirements databases. The judgment cost is in the *mapping*, not
+  per row.
+
+If the analyst provides a document that could go either way, ask:
+"Is this something you can save as a CSV, or is it prose I'd need to
+read and interpret?"
+
+
 ## Hand-offs
 
 The importer rarely needs to hand off — it produces candidates for
